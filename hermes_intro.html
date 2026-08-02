@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hermes Agent — 自我进化的 AI 智能体</title>
+<style>
+/* ============================================================
+   CSS Custom Properties
+   ============================================================ */
+:root {
+  --bg-deep: #080c12;
+  --bg-primary: #0d131e;
+  --bg-card: #131a28;
+  --bg-card-hover: #182032;
+  --border-subtle: #1e2a3c;
+  --border-glow: #1a3a4a;
+  --text-primary: #e8ecf1;
+  --text-secondary: #8b9bb5;
+  --text-muted: #55657a;
+  --accent-cyan: #00d4f0;
+  --accent-cyan-dim: #00a8c0;
+  --accent-amber: #f0a800;
+  --accent-emerald: #00d4a0;
+  --accent-rose: #f05070;
+  --accent-violet: #a080f0;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', 'JetBrains Mono', 'Courier New', monospace;
+  --font-sans: -apple-system, 'Helvetica Neue', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+}
+
+/* ============================================================
+   Reset & Base
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  line-height: 1.6;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ============================================================
+   Animated Background
+   ============================================================ */
+.bg-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.bg-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0, 212, 240, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 212, 240, 0.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black 30%, transparent 70%);
+}
+
+.bg-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(120px);
+  opacity: 0.12;
+  animation: orb-drift 20s ease-in-out infinite;
+}
+.bg-orb-1 {
+  width: 700px; height: 700px;
+  background: var(--accent-cyan);
+  top: -200px; left: -100px;
+  animation-delay: 0s;
+}
+.bg-orb-2 {
+  width: 500px; height: 500px;
+  background: var(--accent-violet);
+  top: 40%; right: -150px;
+  animation-delay: -7s;
+}
+.bg-orb-3 {
+  width: 400px; height: 400px;
+  background: var(--accent-emerald);
+  bottom: -100px; left: 30%;
+  animation-delay: -14s;
+}
+
+@keyframes orb-drift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  25% { transform: translate(60px, -40px) scale(1.1); }
+  50% { transform: translate(-30px, 30px) scale(0.9); }
+  75% { transform: translate(-50px, -20px) scale(1.05); }
+}
+
+.bg-particles {
+  position: absolute;
+  inset: 0;
+}
+.particle {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: var(--accent-cyan);
+  border-radius: 50%;
+  animation: particle-float 8s ease-in-out infinite;
+  opacity: 0;
+}
+@keyframes particle-float {
+  0% { opacity: 0; transform: translateY(100vh) scale(0); }
+  10% { opacity: 0.8; }
+  50% { opacity: 0.3; }
+  90% { opacity: 0.6; }
+  100% { opacity: 0; transform: translateY(-100px) scale(2); }
+}
+
+/* ============================================================
+   Layout
+   ============================================================ */
+.container {
+  position: relative;
+  z-index: 1;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+section {
+  position: relative;
+  z-index: 1;
+  padding: 100px 0;
+}
+
+/* ============================================================
+   Navigation
+   ============================================================ */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  padding: 16px 0;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.3s, background 0.3s;
+}
+nav.scrolled {
+  background: rgba(8, 12, 18, 0.85);
+  border-bottom-color: var(--border-subtle);
+}
+
+.nav-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+.nav-logo-icon {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-emerald));
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+}
+
+.nav-links {
+  display: flex;
+  gap: 32px;
+  list-style: none;
+}
+.nav-links a {
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: color 0.2s;
+  letter-spacing: 0.01em;
+}
+.nav-links a:hover { color: var(--accent-cyan); }
+
+/* ============================================================
+   Hero
+   ============================================================ */
+.hero {
+  padding: 180px 0 120px;
+  text-align: center;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border: 1px solid var(--border-glow);
+  border-radius: 100px;
+  background: rgba(0, 212, 240, 0.05);
+  color: var(--accent-cyan);
+  font-size: 0.85rem;
+  font-weight: 500;
+  margin-bottom: 32px;
+  animation: fadeInUp 0.6s ease-out;
+}
+.hero-badge-dot {
+  width: 6px; height: 6px;
+  background: var(--accent-cyan);
+  border-radius: 50%;
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0, 212, 240, 0.4); }
+  50% { opacity: 0.6; box-shadow: 0 0 0 8px rgba(0, 212, 240, 0); }
+}
+
+.hero h1 {
+  font-size: clamp(3rem, 7vw, 5.5rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  margin-bottom: 24px;
+  animation: fadeInUp 0.6s ease-out 0.1s both;
+}
+.hero h1 .gradient-text {
+  background: linear-gradient(135deg, var(--accent-cyan) 0%, var(--accent-emerald) 50%, var(--accent-cyan) 100%);
+  background-size: 200% 200%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: gradient-shift 4s ease-in-out infinite;
+}
+@keyframes gradient-shift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+.hero-subtitle {
+  font-size: clamp(1.1rem, 2vw, 1.35rem);
+  color: var(--text-secondary);
+  max-width: 680px;
+  margin: 0 auto 48px;
+  line-height: 1.7;
+  animation: fadeInUp 0.6s ease-out 0.2s both;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+  animation: fadeInUp 0.6s ease-out 0.3s both;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 28px;
+  border-radius: 100px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  border: none;
+  letter-spacing: 0.01em;
+  transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+}
+.btn:hover { transform: translateY(-2px); }
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent-cyan), #0098b0);
+  color: #000;
+  box-shadow: 0 4px 24px rgba(0, 212, 240, 0.25);
+}
+.btn-primary:hover { box-shadow: 0 8px 36px rgba(0, 212, 240, 0.4); }
+
+.btn-secondary {
+  background: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+}
+.btn-secondary:hover { border-color: var(--accent-cyan); background: rgba(0, 212, 240, 0.06); }
+
+.hero-stats {
+  display: flex;
+  gap: 48px;
+  justify-content: center;
+  margin-top: 80px;
+  animation: fadeInUp 0.6s ease-out 0.4s both;
+}
+.hero-stat-value {
+  font-size: 2.2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--accent-cyan);
+}
+.hero-stat-label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================
+   Section Headers
+   ============================================================ */
+.section-header {
+  text-align: center;
+  margin-bottom: 64px;
+}
+.section-label {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  color: var(--accent-cyan);
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.section-header h2 {
+  font-size: clamp(2rem, 4vw, 2.8rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 16px;
+}
+.section-header p {
+  color: var(--text-secondary);
+  max-width: 560px;
+  margin: 0 auto;
+  font-size: 1.05rem;
+}
+
+/* ============================================================
+   Bento Grid (Selling Points)
+   ============================================================ */
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.bento-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 32px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.3s, transform 0.3s, box-shadow 0.3s;
+}
+.bento-card:hover {
+  border-color: var(--border-glow);
+  transform: translateY(-4px);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(0, 212, 240, 0.1);
+}
+
+.bento-card.featured {
+  grid-column: span 2;
+  background: linear-gradient(135deg, rgba(0, 212, 240, 0.06) 0%, rgba(0, 212, 160, 0.04) 100%);
+  border-color: rgba(0, 212, 240, 0.15);
+}
+
+.bento-icon {
+  width: 44px; height: 44px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  margin-bottom: 20px;
+}
+.bento-icon.cyan { background: rgba(0, 212, 240, 0.12); color: var(--accent-cyan); }
+.bento-icon.amber { background: rgba(240, 168, 0, 0.12); color: var(--accent-amber); }
+.bento-icon.emerald { background: rgba(0, 212, 160, 0.12); color: var(--accent-emerald); }
+.bento-icon.rose { background: rgba(240, 80, 112, 0.12); color: var(--accent-rose); }
+.bento-icon.violet { background: rgba(160, 128, 240, 0.12); color: var(--accent-violet); }
+
+.bento-card h3 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+  letter-spacing: -0.01em;
+}
+.bento-card p {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+.bento-card .tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.tag {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  padding: 4px 10px;
+  border-radius: 100px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+}
+
+/* ============================================================
+   Features Grid
+   ============================================================ */
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.feature-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 28px;
+  transition: border-color 0.3s, transform 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+.feature-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--card-accent, var(--accent-cyan)), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.feature-card:hover {
+  border-color: rgba(0, 212, 240, 0.2);
+  transform: translateY(-2px);
+}
+.feature-card:hover::before { opacity: 1; }
+
+.feature-card-icon {
+  font-size: 1.8rem;
+  margin-bottom: 16px;
+  display: block;
+}
+.feature-card h4 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+  letter-spacing: -0.01em;
+}
+.feature-card p {
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+/* ============================================================
+   Quick Start / Code Section
+   ============================================================ */
+#quickstart {
+  background: var(--bg-primary);
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--bg-deep);
+  border-radius: 100px;
+  padding: 4px;
+  margin-bottom: 32px;
+  width: fit-content;
+  flex-wrap: wrap;
+}
+.tab-btn {
+  padding: 10px 24px;
+  border-radius: 100px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.tab-btn.active {
+  background: var(--bg-card);
+  color: var(--accent-cyan);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+
+.code-block-wrapper {
+  background: var(--bg-deep);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  position: relative;
+}
+.code-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.code-block-dots {
+  display: flex;
+  gap: 6px;
+}
+.code-block-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+}
+.code-block-dot:nth-child(1) { background: #ff5f56; }
+.code-block-dot:nth-child(2) { background: #ffbd2e; }
+.code-block-dot:nth-child(3) { background: #27c93f; }
+
+.code-block-lang {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.copy-btn {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: var(--font-sans);
+}
+.copy-btn:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+.copy-btn.copied { border-color: var(--accent-emerald); color: var(--accent-emerald); }
+
+.code-block {
+  padding: 24px;
+  overflow-x: auto;
+}
+.code-block pre {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.8;
+  color: var(--text-primary);
+  white-space: pre;
+  tab-size: 2;
+}
+
+.code-block .c-cyan { color: var(--accent-cyan); }
+.code-block .c-amber { color: var(--accent-amber); }
+.code-block .c-emerald { color: var(--accent-emerald); }
+.code-block .c-muted { color: var(--text-muted); }
+.code-block .c-rose { color: var(--accent-rose); }
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* ============================================================
+   Architecture Diagram (ASCII-style)
+   ============================================================ */
+.arch-diagram {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 40px;
+  text-align: center;
+  margin-top: 48px;
+}
+.arch-diagram h3 {
+  font-size: 1.1rem;
+  margin-bottom: 24px;
+  color: var(--text-secondary);
+}
+.arch-flow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+.arch-node {
+  background: var(--bg-deep);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 12px 20px;
+  color: var(--text-primary);
+  text-align: center;
+  min-width: 100px;
+}
+.arch-node.accent {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 20px rgba(0, 212, 240, 0.1);
+}
+.arch-arrow {
+  color: var(--text-muted);
+  font-size: 1.2rem;
+}
+
+/* ============================================================
+   CTA Section
+   ============================================================ */
+.cta {
+  text-align: center;
+  padding: 120px 0;
+}
+.cta h2 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-bottom: 20px;
+}
+.cta p {
+  color: var(--text-secondary);
+  max-width: 520px;
+  margin: 0 auto 40px;
+  font-size: 1.05rem;
+}
+.cta .btn-primary {
+  font-size: 1.05rem;
+  padding: 16px 36px;
+}
+
+/* ============================================================
+   Footer
+   ============================================================ */
+footer {
+  border-top: 1px solid var(--border-subtle);
+  padding: 40px 0;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+footer a {
+  color: var(--accent-cyan);
+  text-decoration: none;
+}
+footer a:hover { text-decoration: underline; }
+
+/* ============================================================
+   Scroll Reveal
+   ============================================================ */
+.reveal {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.7s ease-out, transform 0.7s ease-out;
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media (max-width: 1024px) {
+  .features-grid { grid-template-columns: repeat(2, 1fr); }
+  .bento-grid { grid-template-columns: repeat(2, 1fr); }
+  .bento-card.featured { grid-column: span 2; }
+}
+
+@media (max-width: 768px) {
+  .hero { padding: 140px 0 80px; }
+  .hero-stats { gap: 24px; flex-wrap: wrap; }
+  .hero-stat-value { font-size: 1.6rem; }
+
+  .features-grid { grid-template-columns: 1fr; }
+  .bento-grid { grid-template-columns: 1fr; }
+  .bento-card.featured { grid-column: span 1; }
+
+  .bento-card { padding: 24px; }
+  .nav-links { display: none; }
+
+  .arch-flow { flex-direction: column; }
+  .arch-arrow { transform: rotate(90deg); }
+
+  .tabs { width: 100%; overflow-x: auto; flex-wrap: nowrap; }
+}
+</style>
+</head>
+<body>
+
+<!-- Background Layer -->
+<div class="bg-layer">
+  <div class="bg-grid"></div>
+  <div class="bg-orb bg-orb-1"></div>
+  <div class="bg-orb bg-orb-2"></div>
+  <div class="bg-orb bg-orb-3"></div>
+  <div class="bg-particles" id="particles"></div>
+</div>
+
+<!-- Navigation -->
+<nav id="navbar">
+  <div class="nav-inner">
+    <a href="#" class="nav-logo">
+      <div class="nav-logo-icon">⚡</div>
+      Hermes
+    </a>
+    <ul class="nav-links">
+      <li><a href="#features">功能特性</a></li>
+      <li><a href="#selling-points">核心卖点</a></li>
+      <li><a href="#quickstart">快速开始</a></li>
+      <li><a href="#architecture">架构</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-badge">
+      <span class="hero-badge-dot"></span>
+      Nous Research · MIT 开源
+    </div>
+    <h1>
+      会<span class="gradient-text">自我进化</span>的<br>AI 智能体
+    </h1>
+    <p class="hero-subtitle">
+      Hermes Agent 是一个开源的、自我改进的 AI 助手。它不是一次性聊天工具 ——
+      而是越用越聪明、越用越懂你的<strong>长期个人助理</strong>。
+      自主创建技能、跨会话记忆、20+ 平台接入，完全自托管。
+    </p>
+    <div class="hero-actions">
+      <a href="#quickstart" class="btn btn-primary">快速部署</a>
+      <a href="#selling-points" class="btn btn-secondary">了解核心卖点</a>
+      <a href="https://hermes-agent.nousresearch.com/docs" class="btn btn-secondary" target="_blank" rel="noopener">官方文档 →</a>
+    </div>
+    <div class="hero-stats">
+      <div>
+        <div class="hero-stat-value">70+</div>
+        <div class="hero-stat-label">内置工具</div>
+      </div>
+      <div>
+        <div class="hero-stat-value">20+</div>
+        <div class="hero-stat-label">消息平台</div>
+      </div>
+      <div>
+        <div class="hero-stat-value">300+</div>
+        <div class="hero-stat-label">可接入模型</div>
+      </div>
+      <div>
+        <div class="hero-stat-value">MIT</div>
+        <div class="hero-stat-label">开源协议</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Selling Points (Bento Grid) -->
+<section id="selling-points">
+  <div class="container">
+    <div class="section-header reveal">
+      <div class="section-label">Why Hermes</div>
+      <h2>为什么选择 Hermes？</h2>
+      <p>不止是聊天机器人 —— 而是一个会学习、会记忆、会成长的 AI 伙伴</p>
+    </div>
+
+    <div class="bento-grid">
+      <!-- Featured: Self-improving -->
+      <div class="bento-card featured reveal">
+        <div class="bento-icon cyan">🔄</div>
+        <h3>闭环自学习系统 / Self-Improving Loop</h3>
+        <p>Hermes 最核心的差异化能力。完成复杂任务后自动将解决方案抽象为<strong>可复用技能</strong>，下次使用时会自我精进。跨会话记忆 + 定期整理，使用越久越强大。这是目前唯一具备完整内置学习循环的开源智能体。</p>
+        <div class="tag-row">
+          <span class="tag">自动技能创建</span>
+          <span class="tag">自我精进</span>
+          <span class="tag">跨会话记忆</span>
+          <span class="tag">MEMORY.md</span>
+        </div>
+      </div>
+
+      <!-- No vendor lock-in -->
+      <div class="bento-card reveal">
+        <div class="bento-icon amber">🔓</div>
+        <h3>无供应商锁定</h3>
+        <p>一键切换模型供应商 —— OpenAI、Anthropic、DeepSeek、通义千问、xAI 等。或使用 <strong>Nous Portal</strong> 统一订阅，覆盖 300+ 模型。数据永远在你自己的服务器上。</p>
+      </div>
+
+      <!-- Multi-platform -->
+      <div class="bento-card reveal">
+        <div class="bento-icon emerald">🌐</div>
+        <h3>20+ 消息平台全覆盖</h3>
+        <p>单一网关同时接入 Telegram、Discord、Slack、WhatsApp、Signal、Matrix、邮件、短信、钉钉、飞书、企业微信、QQ 等。一个智能体，无处不在。</p>
+        <div class="tag-row">
+          <span class="tag">Telegram</span>
+          <span class="tag">Discord</span>
+          <span class="tag">Slack</span>
+          <span class="tag">钉钉</span>
+          <span class="tag">飞书</span>
+          <span class="tag">微信</span>
+        </div>
+      </div>
+
+      <!-- Browser automation -->
+      <div class="bento-card reveal">
+        <div class="bento-icon violet">🖥️</div>
+        <h3>浏览器自动化</h3>
+        <p>完整的浏览器操控能力 —— 导航网页、填写表单、提取信息、视觉理解页面。支持云端浏览器（Browserbase）或本地 Chrome/Chromium CDP 直连。</p>
+      </div>
+
+      <!-- Self-hosted -->
+      <div class="bento-card reveal">
+        <div class="bento-icon rose">🏠</div>
+        <h3>完全自托管 · 数据主权</h3>
+        <p>所有会话记录、API 密钥、记忆文件全部存储在<strong>你自己的服务器</strong>上。Docker 一键部署，可在 $5 VPS 上运行，也支持 GPU 集群扩展。</p>
+      </div>
+
+      <!-- Open source -->
+      <div class="bento-card reveal">
+        <div class="bento-icon cyan">📦</div>
+        <h3>MIT 开源 · 社区驱动</h3>
+        <p>完全免费，MIT 协议。由 Nous Research（Hermes 模型背后的实验室）维护。活跃的社区生态，技能市场（Skills Hub）支持分享和安装社区贡献的技能。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features Grid -->
+<section id="features">
+  <div class="container">
+    <div class="section-header reveal">
+      <div class="section-label">Features</div>
+      <h2>核心功能一览</h2>
+      <p>80+ 内置工具，28 个工具集，覆盖从开发到生活的方方面面</p>
+    </div>
+
+    <div class="features-grid">
+      <div class="feature-card reveal" style="--card-accent: var(--accent-cyan)">
+        <span class="feature-card-icon">🧠</span>
+        <h4>三层记忆系统</h4>
+        <p>短期（SQLite FTS5 全文搜索）+ 长期（MEMORY.md）+ 用户画像（USER.md），可选外部向量数据库扩展</p>
+      </div>
+
+      <div class="feature-card reveal" style="--card-accent: var(--accent-amber)">
+        <span class="feature-card-icon">⚡</span>
+        <h4>自主技能系统</h4>
+        <p>自动从经验中创建技能、使用时自我精进、技能市场社区共享。基于 agentskills.io 开放标准</p>
+      </div>
+
+      <div class="feature-card reveal" style="--card-accent: var(--accent-emerald)">
+        <span class="feature-card-icon">🌍</span>
+        <h4>浏览器自动化</h4>
+        <p>多后端支持（云端 + 本地 CDP），视觉理解网页，自动表单填写和数据提取</p>
+      </div>
+
+      <div class="feature-card reveal" style="--card-accent: var(--accent-violet)">
+        <span class="feature-card-icon">💬</span>
+        <h4>多平台接入</h4>
+        <p>Telegram、Discord、Slack、WhatsApp、Signal、Matrix、钉钉、飞书、企业微信等 20+ 平台</p>
+      </div>
+
+      <div class="feature-card reveal" style="--card-accent: var(--accent-rose)">
+        <span class="feature-card-icon">🎤</span>
+        <h4>语音模式</h4>
+        <p>CLI 和消息平台全语音交互，Discord 语音频道支持，10 种 TTS 引擎可选</p>
+      </div>
+
+      <div class="feature-card reveal" style="--card-accent: var(--accent-cyan)">
+        <span class="feature-card-icon">🔌</span>
+        <h4>MCP 集成</h4>
+        <p>连接任意 MCP 服务器（stdio/HTTP），也可将 Hermes 自身暴露为 MCP Server</p>
+      </div>
+
+      <div class="feature-card reveal" style="--card-accent: var(--accent-amber)">
+        <span class="feature-card-icon">🚀</span>
+        <h4>OpenAI 兼容 API</h4>
+        <p>内置 API Server，可作为 Open WebUI、LobeChat、LibreChat 的后端，无缝替换 OpenAI</p>
+      </div>
+
+      <div class="feature-card reveal" style="--card-accent: var(--accent-emerald)">
+        <span class="feature-card-icon">⏰</span>
+        <h4>定时任务 & 子代理</h4>
+        <p>自然语言定义 Cron 定时任务，自动派生子代理并行处理，支持批量操作</p>
+      </div>
+
+      <div class="feature-card reveal" style="--card-accent: var(--accent-violet)">
+        <span class="feature-card-icon">🛡️</span>
+        <h4>安全沙箱</h4>
+        <p>命令审批网关 + 1700+ 行危险命令白名单 + Docker/Singularity 终端隔离 + 凭证脱敏</p>
+      </div>
+
+      <div class="feature-card reveal" style="--card-accent: var(--accent-rose)">
+        <span class="feature-card-icon">🎨</span>
+        <h4>高度可定制</h4>
+        <p>SOUL.md 人格定义、皮肤主题切换、插件系统（工具/记忆/上下文引擎）、事件钩子</p>
+      </div>
+
+      <div class="feature-card reveal" style="--card-accent: var(--accent-cyan)">
+        <span class="feature-card-icon">🖼️</span>
+        <h4>视觉 & 图像生成</h4>
+        <p>多模态视觉理解，剪贴板图片粘贴分析，FAL.ai 11 种图像生成模型（FLUX 2、GPT-Image 等）</p>
+      </div>
+
+      <div class="feature-card reveal" style="--card-accent: var(--accent-amber)">
+        <span class="feature-card-icon">💻</span>
+        <h4>IDE 集成 (ACP)</h4>
+        <p>VS Code、Zed、JetBrains 内直接使用，支持 Chat + Diff + 终端渲染</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Quick Start -->
+<section id="quickstart">
+  <div class="container">
+    <div class="section-header reveal">
+      <div class="section-label">Quick Start</div>
+      <h2>快速开始</h2>
+      <p>选择你的使用方式，5 分钟内上手 Hermes</p>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs reveal">
+      <button class="tab-btn active" data-tab="tab-deploy">Docker 部署</button>
+      <button class="tab-btn" data-tab="tab-cli">CLI 对话</button>
+      <button class="tab-btn" data-tab="tab-api">API 调用</button>
+      <button class="tab-btn" data-tab="tab-webui">接入 WebUI</button>
+      <button class="tab-btn" data-tab="tab-config">模型配置</button>
+    </div>
+
+    <!-- Tab: Docker Deploy -->
+    <div class="tab-content active" id="tab-deploy">
+      <div class="code-block-wrapper reveal">
+        <div class="code-block-header">
+          <div class="code-block-dots">
+            <span class="code-block-dot"></span>
+            <span class="code-block-dot"></span>
+            <span class="code-block-dot"></span>
+          </div>
+          <span class="code-block-lang">Terminal</span>
+          <button class="copy-btn" onclick="copyCode(this, 'code-deploy')">复制</button>
+        </div>
+        <div class="code-block">
+          <pre id="code-deploy"><span class="c-muted"># 第一步：下载部署脚本</span>
+<span class="c-cyan">chmod +x</span> deploy_hermes.sh
+
+<span class="c-muted"># 第二步：一键部署（自动拉取镜像、配置、启动）</span>
+<span class="c-cyan">bash</span> deploy_hermes.sh
+
+<span class="c-muted"># 部署完成后自动输出：</span>
+<span class="c-muted">#   ├─ Dashboard:  http://localhost:9119</span>
+<span class="c-muted">#   ├─ Gateway:    http://localhost:8642</span>
+<span class="c-muted">#   ├─ API:        http://localhost:8642/v1</span>
+<span class="c-muted">#   └─ Health:     http://localhost:8642/health</span>
+
+<span class="c-muted"># 升级到最新版：</span>
+<span class="c-cyan">bash</span> deploy_hermes.sh <span class="c-amber">--upgrade</span></pre>
+        </div>
+      </div>
+
+      <div class="arch-diagram reveal">
+        <h3>部署架构</h3>
+        <div class="arch-flow">
+          <div class="arch-node">Docker</div>
+          <span class="arch-arrow">→</span>
+          <div class="arch-node accent">Hermes Gateway<br><small>:8642</small></div>
+          <span class="arch-arrow">→</span>
+          <div class="arch-node accent">Dashboard<br><small>:9119</small></div>
+          <span class="arch-arrow">→</span>
+          <div class="arch-node accent">API Server<br><small>/v1</small></div>
+          <span class="arch-arrow">→</span>
+          <div class="arch-node">~/.hermes<br><small>数据持久化</small></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: CLI Chat -->
+    <div class="tab-content" id="tab-cli">
+      <div class="code-block-wrapper reveal">
+        <div class="code-block-header">
+          <div class="code-block-dots">
+            <span class="code-block-dot"></span>
+            <span class="code-block-dot"></span>
+            <span class="code-block-dot"></span>
+          </div>
+          <span class="code-block-lang">Terminal</span>
+          <button class="copy-btn" onclick="copyCode(this, 'code-cli')">复制</button>
+        </div>
+        <div class="code-block">
+          <pre id="code-cli"><span class="c-muted"># 进入容器进行交互式对话</span>
+<span class="c-cyan">docker exec -it</span> hermes hermes
+
+<span class="c-muted"># 或直接在宿主机运行（需先 pip install hermes-agent）</span>
+<span class="c-cyan">hermes</span>
+
+<span class="c-muted"># 常用命令（对话中键入 / 查看全部）：</span>
+<span class="c-amber">/memory</span>        <span class="c-muted">查看记忆</span>
+<span class="c-amber">/skills</span>        <span class="c-muted">管理技能</span>
+<span class="c-amber">/rollback</span>      <span class="c-muted">回滚文件修改</span>
+<span class="c-amber">/personality</span>   <span class="c-muted">切换人格预设</span>
+<span class="c-amber">/providers</span>     <span class="c-muted">切换模型供应商</span>
+
+<span class="c-muted"># 重新运行初始化向导</span>
+<span class="c-cyan">docker exec -it</span> hermes hermes setup</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: API -->
+    <div class="tab-content" id="tab-api">
+      <div class="code-block-wrapper reveal">
+        <div class="code-block-header">
+          <div class="code-block-dots">
+            <span class="code-block-dot"></span>
+            <span class="code-block-dot"></span>
+            <span class="code-block-dot"></span>
+          </div>
+          <span class="code-block-lang">cURL / Python</span>
+          <button class="copy-btn" onclick="copyCode(this, 'code-api')">复制</button>
+        </div>
+        <div class="code-block">
+          <pre id="code-api"><span class="c-muted"># ── cURL: OpenAI 兼容的 Chat Completions ──</span>
+<span class="c-cyan">curl</span> http://localhost:8642/v1/chat/completions \
+  -H <span class="c-emerald">"Content-Type: application/json"</span> \
+  -H <span class="c-emerald">"Authorization: Bearer YOUR_API_KEY"</span> \
+  -d <span class="c-emerald">'{
+    "model": "hermes",
+    "messages": [{"role": "user", "content": "你好，介绍一下自己"}]
+  }'</span>
+
+<span class="c-muted"># ── cURL: 健康检查 ──</span>
+<span class="c-cyan">curl</span> http://localhost:8642/health
+<span class="c-muted"># {"status": "ok"}</span>
+
+<span class="c-muted"># ── Python SDK (openai 兼容) ──</span>
+<span class="c-rose">from</span> openai <span class="c-rose">import</span> OpenAI
+
+client = OpenAI(
+    <span class="c-emerald">api_key</span>=<span class="c-emerald">"YOUR_API_KEY"</span>,
+    <span class="c-emerald">base_url</span>=<span class="c-emerald">"http://localhost:8642/v1"</span>
+)
+
+response = client.chat.completions.create(
+    <span class="c-emerald">model</span>=<span class="c-emerald">"hermes"</span>,
+    <span class="c-emerald">messages</span>=[{<span class="c-emerald">"role"</span>: <span class="c-emerald">"user"</span>, <span class="c-emerald">"content"</span>: <span class="c-emerald">"你好"</span>}]
+)
+<span class="c-cyan">print</span>(response.choices[0].message.content)</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Open WebUI -->
+    <div class="tab-content" id="tab-webui">
+      <div class="code-block-wrapper reveal">
+        <div class="code-block-header">
+          <div class="code-block-dots">
+            <span class="code-block-dot"></span>
+            <span class="code-block-dot"></span>
+            <span class="code-block-dot"></span>
+          </div>
+          <span class="code-block-lang">Docker Compose</span>
+          <button class="copy-btn" onclick="copyCode(this, 'code-webui')">复制</button>
+        </div>
+        <div class="code-block">
+          <pre id="code-webui"><span class="c-muted"># docker-compose.yml: Hermes + Open WebUI 联动</span>
+<span class="c-rose">services</span>:
+  <span class="c-cyan">hermes</span>:
+    <span class="c-emerald">image</span>: nousresearch/hermes-agent:latest
+    <span class="c-emerald">container_name</span>: hermes
+    <span class="c-emerald">restart</span>: unless-stopped
+    <span class="c-emerald">command</span>: gateway run
+    <span class="c-emerald">ports</span>:
+      - <span class="c-amber">"8642:8642"</span>
+      - <span class="c-amber">"9119:9119"</span>
+    <span class="c-emerald">volumes</span>:
+      - ~/.hermes:/opt/data
+    <span class="c-emerald">environment</span>:
+      - <span class="c-emerald">HERMES_DASHBOARD</span>=1
+      - <span class="c-emerald">API_SERVER_ENABLED</span>=true
+      - <span class="c-emerald">API_SERVER_HOST</span>=0.0.0.0
+      - <span class="c-emerald">API_SERVER_KEY</span>=your-secret-key-min-8-chars
+
+  <span class="c-cyan">open-webui</span>:
+    <span class="c-emerald">image</span>: ghcr.io/open-webui/open-webui:main
+    <span class="c-emerald">ports</span>:
+      - <span class="c-amber">"3000:8080"</span>
+    <span class="c-emerald">environment</span>:
+      - <span class="c-emerald">OPENAI_API_BASE_URL</span>=http://hermes:8642/v1
+      - <span class="c-emerald">OPENAI_API_KEY</span>=your-secret-key-min-8-chars
+
+<span class="c-muted"># 启动后访问 Open WebUI: http://localhost:3000</span>
+<span class="c-muted"># 在 WebUI 中选择 Hermes 作为模型即可对话</span></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Model Config -->
+    <div class="tab-content" id="tab-config">
+      <div class="code-block-wrapper reveal">
+        <div class="code-block-header">
+          <div class="code-block-dots">
+            <span class="code-block-dot"></span>
+            <span class="code-block-dot"></span>
+            <span class="code-block-dot"></span>
+          </div>
+          <span class="code-block-lang">YAML</span>
+          <button class="copy-btn" onclick="copyCode(this, 'code-config')">复制</button>
+        </div>
+        <div class="code-block">
+          <pre id="code-config"><span class="c-muted"># ~/.hermes/config.yaml — 模型供应商配置示例</span>
+<span class="c-cyan">providers</span>:
+  <span class="c-cyan">openai</span>:
+    <span class="c-emerald">api_key</span>: sk-xxxxxxxx
+    <span class="c-emerald">models</span>:
+      - gpt-4o
+      - gpt-4o-mini
+
+  <span class="c-cyan">anthropic</span>:
+    <span class="c-emerald">api_key</span>: sk-ant-xxxxxxxx
+    <span class="c-emerald">models</span>:
+      - claude-sonnet-4-6
+      - claude-opus-4-7
+
+  <span class="c-cyan">deepseek</span>:
+    <span class="c-emerald">api_key</span>: sk-xxxxxxxx
+    <span class="c-emerald">models</span>:
+      - deepseek-chat
+      - deepseek-reasoner
+
+  <span class="c-muted"># 使用 Nous Portal 统一订阅（覆盖 300+ 模型 + 工具网关）</span>
+  <span class="c-muted"># docker exec -it hermes hermes setup --portal</span>
+
+<span class="c-muted"># 模型路由：设置优先级、黑白名单、故障转移</span>
+<span class="c-cyan">routing</span>:
+  <span class="c-emerald">default_provider</span>: openai
+  <span class="c-emerald">fallback_providers</span>:
+    - deepseek
+    - anthropic</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Architecture -->
+<section id="architecture">
+  <div class="container">
+    <div class="section-header reveal">
+      <div class="section-label">Architecture</div>
+      <h2>技术架构</h2>
+      <p>了解 Hermes 的内部运作机制</p>
+    </div>
+
+    <div class="arch-diagram reveal">
+      <h3>请求流程与内部组件</h3>
+      <div class="arch-flow">
+        <div class="arch-node">用户输入<br><small>CLI / API / 消息平台</small></div>
+        <span class="arch-arrow">→</span>
+        <div class="arch-node accent">Gateway<br><small>路由 & 调度</small></div>
+        <span class="arch-arrow">→</span>
+        <div class="arch-node">Agent Core<br><small>LLM 推理</small></div>
+        <span class="arch-arrow">→</span>
+        <div class="arch-node">Tool Router<br><small>80+ 工具调度</small></div>
+        <span class="arch-arrow">→</span>
+        <div class="arch-node accent">Memory<br><small>FTS5 + Markdown</small></div>
+        <span class="arch-arrow">→</span>
+        <div class="arch-node accent">Skills<br><small>技能库</small></div>
+        <span class="arch-arrow">→</span>
+        <div class="arch-node">Response<br><small>结果返回</small></div>
+      </div>
+      <p style="margin-top: 24px; color: var(--text-muted); font-size: 0.82rem;">
+        底层技术栈: Python 3 + Node.js + Playwright/Chromium + SQLite FTS5 + s6-overlay 进程管理
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta">
+  <div class="container reveal">
+    <h2>准备好部署你自己的<br><span style="color: var(--accent-cyan);">AI 智能体</span>了吗？</h2>
+    <p>一条命令，5 分钟内拥有一个会自我进化的私人 AI 助手。所有数据由你掌控。</p>
+    <a href="#quickstart" class="btn btn-primary">开始部署</a>
+    <p style="margin-top: 24px; font-size: 0.85rem; color: var(--text-muted);">
+      需要帮助？查阅 <a href="https://hermes-agent.nousresearch.com/docs" target="_blank" rel="noopener">官方文档</a>
+      或 <a href="https://github.com/NousResearch/hermes-agent" target="_blank" rel="noopener">GitHub 仓库</a>
+    </p>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="container">
+    <p>
+      Hermes Agent — Built by <a href="https://nousresearch.com" target="_blank" rel="noopener">Nous Research</a>
+      &nbsp;|&nbsp; MIT Licensed
+      &nbsp;|&nbsp; <a href="https://github.com/NousResearch/hermes-agent" target="_blank" rel="noopener">GitHub</a>
+      &nbsp;|&nbsp; <a href="https://hermes-agent.nousresearch.com/docs" target="_blank" rel="noopener">文档</a>
+    </p>
+  </div>
+</footer>
+
+<!-- Scripts -->
+<script>
+// Navbar scroll effect
+const navbar = document.getElementById('navbar');
+window.addEventListener('scroll', () => {
+  navbar.classList.toggle('scrolled', window.scrollY > 20);
+});
+
+// Scroll reveal animation
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1, rootMargin: '0px 0px -60px 0px' });
+
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// Tab switching
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tabId = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(tabId).classList.add('active');
+  });
+});
+
+// Copy code button
+function copyCode(btn, codeId) {
+  const pre = document.getElementById(codeId);
+  const text = pre.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '已复制!';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = '复制';
+      btn.classList.remove('copied');
+    }, 2000);
+  });
+}
+
+// Background particles
+(function() {
+  const container = document.getElementById('particles');
+  const count = 30;
+  for (let i = 0; i < count; i++) {
+    const particle = document.createElement('div');
+    particle.className = 'particle';
+    particle.style.left = Math.random() * 100 + '%';
+    particle.style.animationDelay = Math.random() * 12 + 's';
+    particle.style.animationDuration = (6 + Math.random() * 14) + 's';
+    particle.style.width = (1 + Math.random() * 2) + 'px';
+    particle.style.height = particle.style.width;
+    container.appendChild(particle);
+  }
+})();
+</script>
+
+</body>
+</html>

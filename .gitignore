@@ -1,0 +1,16 @@
+# 敏感文件
+devops.md
+hermes_chat_cache.json
+*.env
+.api_key
+
+# Python
+__pycache__/
+*.pyc
+
+# macOS
+._*
+.DS_Store
+
+# IDE / Claude
+.claude/
