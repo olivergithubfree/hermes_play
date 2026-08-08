@@ -1,8 +1,6 @@
-# 敏感文件
-devops.md
-hermes_chat_cache.json
-*.env
-.api_key
+# 所有 . 开头的文件和目录（敏感信息，不进入 Git）
+.*
+!.gitignore
 
 # Python
 __pycache__/
@@ -11,6 +9,3 @@ __pycache__/
 # macOS
 ._*
 .DS_Store
-
-# IDE / Claude
-.claude/

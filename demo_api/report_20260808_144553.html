@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hermes Insights — 30-Day Report</title>
+<style>
+/* ── WebUI Dark Theme CSS Variables ── */
+:root {
+  --bg: #0D0D1A;
+  --sidebar: #141425;
+  --border: #2A2A45;
+  --border2: rgba(255,255,255,0.14);
+  --text: #FFF8DC;
+  --muted: #C0C0C0;
+  --accent: #FFD700;
+  --blue: #4DD0E1;
+  --gold: #FFBF00;
+  --code-bg: #1A1A2E;
+  --surface: #1A1A2E;
+  --surface-2: #1A1A2E;
+  --topbar-bg: rgba(20,20,37,.98);
+  --main-bg: rgba(13,13,26,0.5);
+  --accent-hover: #FFBF00;
+  --accent-bg: rgba(255,215,0,0.08);
+  --accent-bg-strong: rgba(255,215,0,0.15);
+  --accent-text: #FFD700;
+  --error: #EF5350;
+  --success: #4CAF50;
+  --warning: #FFA726;
+  --info: #4DD0E1;
+  --surface-subtle: rgba(255,255,255,.025);
+  --surface-subtle-hover: rgba(255,255,255,.045);
+  --border-subtle: rgba(255,255,255,.075);
+  --border-muted: rgba(255,255,255,.12);
+  --font-ui: -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Profile switcher bar ── */
+.profile-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  background: var(--sidebar);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  backdrop-filter: blur(12px);
+}
+.profile-bar-title {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+.profile-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.profile-bar-right label {
+  font-size: 12px;
+  color: var(--muted);
+}
+.profile-bar select {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 6px 28px 6px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: var(--font-ui);
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg width='8' height='8' viewBox='0 0 24 24' fill='none' stroke='%23C0C0C0' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+.profile-bar select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-bg);
+}
+.profile-bar .gen-time {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ── Main content ── */
+.main-view {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 32px;
+}
+
+/* ── System health ── */
+.system-health-panel.insights-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--muted);
+}
+.system-health-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.system-health-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: -4px;
+}
+.system-health-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  background: var(--surface);
+  white-space: nowrap;
+}
+.system-health-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(120px, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+.system-health-metric {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 11px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.system-health-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--muted);
+}
+.system-health-value {
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  font-weight: 650;
+}
+.system-health-bar {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+}
+.system-health-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--accent-hover));
+  transition: width .25s ease;
+}
+.system-health-foot {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.45;
+  opacity: .82;
+}
+
+/* ── Card & grid ── */
+.insights-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+.insights-card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+.insights-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.insights-stat {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+}
+.insights-stat-value {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+}
+.insights-stat-label {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.insights-stat-icon {
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.insights-empty {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 12px 0;
+}
+.insights-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+/* ── Token breakdown ── */
+.insights-token-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  font-size: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.insights-token-row:last-child { border-bottom: none; }
+.insights-token-label { color: var(--muted); }
+.insights-token-value { font-weight: 600; }
+.insights-token-total { font-weight: 700; border-top: 1px solid var(--border); padding-top: 8px; margin-top: 4px; }
+
+/* ── Table ── */
+.insights-table { width: 100%; font-size: 12px; }
+.insights-table-head {
+  display: grid;
+  grid-template-columns: 1fr 80px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 11px;
+}
+.insights-table-row {
+  display: grid;
+  grid-template-columns: 1fr 80px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.insights-model-table .insights-table-head,
+.insights-model-table .insights-table-row {
+  grid-template-columns: minmax(80px, 1.4fr) 56px 64px 54px 64px 44px;
+  gap: 8px;
+  align-items: center;
+}
+.insights-model-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* ── 3-column table variants ── */
+.insights-table-3col .insights-table-head,
+.insights-table-3col .insights-table-row {
+  grid-template-columns: minmax(100px, 1.4fr) 80px 64px;
+  gap: 8px;
+  align-items: center;
+}
+.insights-table-3col-wide .insights-table-head,
+.insights-table-3col-wide .insights-table-row {
+  grid-template-columns: 120px 80px minmax(120px, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+.insights-model-cost, .insights-model-tokens {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--text);
+}
+.insights-model-cache {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* ── Daily token bars ── */
+.insights-daily-token-chart {
+  height: 180px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  align-items: end;
+  padding: 6px 0 2px;
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+  max-width: 100%;
+}
+.insights-daily-bar {
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.insights-daily-stack {
+  height: 150px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: var(--border-subtle);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.insights-daily-bar-input {
+  background: var(--accent);
+  min-height: 0;
+}
+.insights-daily-bar-output {
+  background: color-mix(in srgb, var(--accent) 55%, var(--text));
+  min-height: 0;
+}
+.insights-daily-bar span {
+  height: 14px;
+  font-size: 9px;
+  color: var(--muted);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.insights-daily-legend {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.insights-daily-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.insights-daily-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  display: inline-block;
+}
+.insights-daily-legend-input { background: var(--accent); }
+.insights-daily-legend-output { background: color-mix(in srgb, var(--accent) 55%, var(--text)); }
+
+/* ── Activity bars ── */
+.insights-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.insights-bar-row {
+  display: grid;
+  grid-template-columns: 40px 1fr 40px;
+  align-items: center;
+  gap: 8px;
+}
+.insights-bar-label {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: right;
+}
+.insights-bar-track {
+  height: 16px;
+  background: var(--border-subtle);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.insights-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 4px;
+  min-width: 2px;
+  transition: width .3s;
+}
+.insights-bar-fill.insights-bar-peak {
+  background: #f6ad55;
+}
+.insights-bar-value {
+  font-size: 11px;
+  color: var(--text);
+}
+
+/* ── Footer ── */
+.insights-footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 10px;
+  margin-top: 12px;
+  opacity: .6;
+}
+
+/* ── Tooltip ── */
+[title] { position: relative; }
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .main-view { padding: 16px; }
+  .system-health-metrics { grid-template-columns: 1fr; }
+  .insights-row { grid-template-columns: 1fr; }
+  .profile-bar { padding: 10px 16px; flex-wrap: wrap; gap: 8px; }
+}
+</style>
+</head>
+<body>
+
+<div class="profile-bar">
+  <div class="profile-bar-title">Usage Analytics</div>
+  <div class="profile-bar-right">
+    <span class="gen-time">30-day report · 13 sessions · 2026-08-08 14:45:54</span>
+    <label for="profileSwitch">Profile:</label>
+    <select id="profileSwitch" onchange="switchProfile(this.value)">
+                <option value="ALL">ALL</option>
+                <option value="default">default</option>
+                <option value="work">work</option>
+                <option value="personal">personal</option>
+                <option value="user">user</option>
+    </select>
+  </div>
+</div>
+
+<div class="main-view" id="mainInsights">
+    <section class="insights-card system-health-panel" id="systemHealthPanel">
+      <div class="system-health-head">
+        <div>
+          <div class="insights-card-title">System health</div>
+          <div class="system-health-sub">Current host resource usage</div>
+        </div>
+        <span class="system-health-status" id="systemHealthStatus">Snapshot</span>
+      </div>
+      <div class="system-health-metrics">
+        <div class="system-health-metric">
+          <div class="system-health-label"><span>CPU</span><span class="system-health-value">15.3%</span></div>
+          <div class="system-health-bar" role="progressbar" aria-valuenow="15.3"><div class="system-health-bar-fill" style="width:15.3%"></div></div>
+        </div>
+        <div class="system-health-metric">
+          <div class="system-health-label"><span>RAM</span><span class="system-health-value">5.2 GB / 16.0 GB</span></div>
+          <div class="system-health-bar" role="progressbar" aria-valuenow="80.9"><div class="system-health-bar-fill" style="width:80.9%"></div></div>
+        </div>
+        <div class="system-health-metric">
+          <div class="system-health-label"><span>Disk</span><span class="system-health-value">216 GB / 460 GB</span></div>
+          <div class="system-health-bar" role="progressbar" aria-valuenow="50.3"><div class="system-health-bar-fill" style="width:50.3%"></div></div>
+        </div>
+      </div>
+      <div class="system-health-foot">Resource snapshot at generation time; not live-updating.</div>
+    </section>
+
+    <div class="insights-card" id="skillUsageCard">
+      <div class="insights-card-title">Skill Usage</div>
+      <div class="insights-empty">No skill usage data yet</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px">Skills will appear here once used in conversations.</div>
+    </div>
+
+    <div class="insights-grid">
+      <div class="insights-stat">
+        <div class="insights-stat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></div>
+        <div class="insights-stat-info"><div class="insights-stat-value" data-stat="sessions">13</div><div class="insights-stat-label">Sessions</div></div>
+      </div>
+      <div class="insights-stat">
+        <div class="insights-stat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"></line><line x1="4" y1="15" x2="20" y2="15"></line><line x1="10" y1="3" x2="8" y2="21"></line><line x1="16" y1="3" x2="14" y2="21"></line></svg></div>
+        <div class="insights-stat-info"><div class="insights-stat-value" data-stat="messages">61</div><div class="insights-stat-label">Messages</div></div>
+      </div>
+      <div class="insights-stat">
+        <div class="insights-stat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="14" x2="23" y2="14"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="14" x2="4" y2="14"></line></svg></div>
+        <div class="insights-stat-info"><div class="insights-stat-value" data-stat="tokens">173.3K</div><div class="insights-stat-label">Tokens</div></div>
+      </div>
+      <div class="insights-stat">
+        <div class="insights-stat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></div>
+        <div class="insights-stat-info"><div class="insights-stat-value" data-stat="cost">$0.08</div><div class="insights-stat-label">Estimated Cost</div></div>
+      </div>
+    </div>
+
+    <div class="insights-card">
+      <div class="insights-card-title">Daily Tokens</div>
+      <div class="insights-daily-token-chart">
+      <div class="insights-daily-bar" title="2026-07-10 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-07-10 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span>07-10</span></div>
+      <div class="insights-daily-bar" title="2026-07-11 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-07-11 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span></span></div>
+      <div class="insights-daily-bar" title="2026-07-12 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-07-12 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span></span></div>
+      <div class="insights-daily-bar" title="2026-07-13 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-07-13 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span></span></div>
+      <div class="insights-daily-bar" title="2026-07-14 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-07-14 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span></span></div>
+      <div class="insights-daily-bar" title="2026-07-15 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-07-15 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span>07-15</span></div>
+      <div class="insights-daily-bar" title="2026-07-16 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-07-16 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span></span></div>
+      <div class="insights-daily-bar" title="2026-07-17 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-07-17 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span></span></div>
+      <div class="insights-daily-bar" title="2026-07-18 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-07-18 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span></span></div>
+      <div class="insights-daily-bar" title="2026-07-19 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-07-19 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span></span></div>
+      <div class="insights-daily-bar" title="2026-07-20 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-07-20 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span>07-20</span></div>
+      <div class="insights-daily-bar" title="2026-07-21 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-07-21 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span></span></div>
+      <div class="insights-daily-bar" title="2026-07-22 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-07-22 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span></span></div>
+      <div class="insights-daily-bar" title="2026-07-23 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-07-23 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span></span></div>
+      <div class="insights-daily-bar" title="2026-07-24 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-07-24 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span></span></div>
+      <div class="insights-daily-bar" title="2026-07-25 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-07-25 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span>07-25</span></div>
+      <div class="insights-daily-bar" title="2026-07-26 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-07-26 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span></span></div>
+      <div class="insights-daily-bar" title="2026-07-27 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-07-27 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span></span></div>
+      <div class="insights-daily-bar" title="2026-07-28 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-07-28 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span></span></div>
+      <div class="insights-daily-bar" title="2026-07-29 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-07-29 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span></span></div>
+      <div class="insights-daily-bar" title="2026-07-30 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-07-30 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span>07-30</span></div>
+      <div class="insights-daily-bar" title="2026-07-31 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-07-31 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span></span></div>
+      <div class="insights-daily-bar" title="2026-08-01 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-08-01 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span></span></div>
+      <div class="insights-daily-bar" title="2026-08-02 · 80.9K Input · 6.5K Output · $0.0337 · 9 Sessions"><div class="insights-daily-stack" aria-label="2026-08-02 · 80.9K Input · 6.5K Output · $0.0337 · 9 Sessions"><div class="insights-daily-bar-output" style="height:7.4%"></div><div class="insights-daily-bar-input" style="height:92.6%"></div></div><span></span></div>
+      <div class="insights-daily-bar" title="2026-08-03 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-08-03 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span></span></div>
+      <div class="insights-daily-bar" title="2026-08-04 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-08-04 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span>08-04</span></div>
+      <div class="insights-daily-bar" title="2026-08-05 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-08-05 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span></span></div>
+      <div class="insights-daily-bar" title="2026-08-06 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-08-06 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span></span></div>
+      <div class="insights-daily-bar" title="2026-08-07 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-stack" aria-label="2026-08-07 · 0 Input · 0 Output · N/A · 0 Sessions"><div class="insights-daily-bar-output" style="height:0.0%"></div><div class="insights-daily-bar-input" style="height:0.0%"></div></div><span></span></div>
+      <div class="insights-daily-bar" title="2026-08-08 · 72.8K Input · 13.0K Output · $0.0435 · 4 Sessions"><div class="insights-daily-stack" aria-label="2026-08-08 · 72.8K Input · 13.0K Output · $0.0435 · 4 Sessions"><div class="insights-daily-bar-output" style="height:14.9%"></div><div class="insights-daily-bar-input" style="height:83.3%"></div></div><span>08-08</span></div>
+      </div>
+      <div class="insights-daily-legend">
+        <span><i class="insights-daily-legend-input"></i>Input</span>
+        <span><i class="insights-daily-legend-output"></i>Output</span>
+      </div>
+    </div>
+
+  <div class="insights-row insights-usage-grid">
+      <div class="insights-card">
+        <div class="insights-card-title">Token Breakdown</div>
+        <div class="insights-token-row">
+          <span class="insights-token-label">Input</span>
+          <span class="insights-token-value">153.8K</span>
+        </div>
+        <div class="insights-token-row">
+          <span class="insights-token-label">Output</span>
+          <span class="insights-token-value">19.5K</span>
+        </div>
+        <div class="insights-token-row">
+          <span class="insights-token-label">Cache Read</span>
+          <span class="insights-token-value">350.2K</span>
+        </div>
+        <div class="insights-token-row insights-token-total">
+          <span class="insights-token-label">Total</span>
+          <span class="insights-token-value">173.3K</span>
+        </div>
+      </div>
+
+      <div class="insights-card">
+        <div class="insights-card-title">Models</div>
+        <div class="insights-table insights-model-table">
+          <div class="insights-table-head"><span>Model</span><span>Sessions</span><span>Tokens</span><span title="Prompt-cache hit rate">Cache</span><span>Cost</span><span>Share</span></div>
+          <div class="insights-table-row"><span class="insights-model-name" title="deepseek-v4-pro">deepseek-v4-pro</span><span>12</span><span class="insights-model-tokens" title="deepseek-v4-pro · 133.9K Input · 16.1K Output">149.9K</span><span class="insights-model-cache" title="Prompt-cache hit rate: 296.2K">69%</span><span class="insights-model-cost">$0.07</span><span>87%</span></div>
+          <div class="insights-table-row"><span class="insights-model-name" title="deepseek-v4-flash">deepseek-v4-flash</span><span>1</span><span class="insights-model-tokens" title="deepseek-v4-flash · 19.9K Input · 3.4K Output">23.3K</span><span class="insights-model-cache" title="Prompt-cache hit rate: 54.0K">73%</span><span class="insights-model-cost">$0.0039</span><span>13%</span></div>
+        </div>
+      </div>
+
+  </div>
+    <div class="insights-card">
+      <div class="insights-card-title">Activity by Day</div>
+      <div class="insights-bars">
+          <div class="insights-bar-row"><span class="insights-bar-label">Mon</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:0%"></div></div><span class="insights-bar-value">0</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">Tue</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:0%"></div></div><span class="insights-bar-value">0</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">Wed</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:0%"></div></div><span class="insights-bar-value">0</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">Thu</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:0%"></div></div><span class="insights-bar-value">0</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">Fri</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:0%"></div></div><span class="insights-bar-value">0</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">Sat</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:44%"></div></div><span class="insights-bar-value">4</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">Sun</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:100%"></div></div><span class="insights-bar-value">9</span></div>
+      </div>
+    </div>
+
+    <div class="insights-card">
+      <div class="insights-card-title">Activity by Hour <span style="font-weight:400;font-size:11px;color:var(--muted)">Peak: 15:00</span></div>
+      <div class="insights-bars">
+          <div class="insights-bar-row"><span class="insights-bar-label">00</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:0%"></div></div><span class="insights-bar-value">0</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">01</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:0%"></div></div><span class="insights-bar-value">0</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">02</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:0%"></div></div><span class="insights-bar-value">0</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">03</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:0%"></div></div><span class="insights-bar-value">0</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">04</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:0%"></div></div><span class="insights-bar-value">0</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">05</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:0%"></div></div><span class="insights-bar-value">0</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">06</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:0%"></div></div><span class="insights-bar-value">0</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">07</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:0%"></div></div><span class="insights-bar-value">0</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">08</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:0%"></div></div><span class="insights-bar-value">0</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">09</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:67%"></div></div><span class="insights-bar-value">2</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">10</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:33%"></div></div><span class="insights-bar-value">1</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">11</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:0%"></div></div><span class="insights-bar-value">0</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">12</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:0%"></div></div><span class="insights-bar-value">0</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">13</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:33%"></div></div><span class="insights-bar-value">1</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">14</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:33%"></div></div><span class="insights-bar-value">1</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">15</span><div class="insights-bar-track"><div class="insights-bar-fill insights-bar-peak" style="width:100%"></div></div><span class="insights-bar-value">3</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">16</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:67%"></div></div><span class="insights-bar-value">2</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">17</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:0%"></div></div><span class="insights-bar-value">0</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">18</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:0%"></div></div><span class="insights-bar-value">0</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">19</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:67%"></div></div><span class="insights-bar-value">2</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">20</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:33%"></div></div><span class="insights-bar-value">1</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">21</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:0%"></div></div><span class="insights-bar-value">0</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">22</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:0%"></div></div><span class="insights-bar-value">0</span></div>
+          <div class="insights-bar-row"><span class="insights-bar-label">23</span><div class="insights-bar-track"><div class="insights-bar-fill" style="width:0%"></div></div><span class="insights-bar-value">0</span></div>
+      </div>
+    </div>
+
+    <div class="insights-card">
+      <div class="insights-card-title">Platforms</div>
+      <div class="insights-table">
+        <div class="insights-table-head"><span>Platform</span><span>Sessions</span></div>
+          <div class="insights-table-row"><span class="insights-model-name">api_server</span><span>9</span></div>
+          <div class="insights-table-row"><span class="insights-model-name">webui</span><span>3</span></div>
+          <div class="insights-table-row"><span class="insights-model-name">tui</span><span>1</span></div>
+      </div>
+    </div>
+
+    <div class="insights-card">
+      <div class="insights-card-title">Top Tools</div>
+      <div class="insights-table insights-table-3col">
+        <div class="insights-table-head"><span>Tool</span><span>Calls</span><span>Share</span></div>
+          <div class="insights-table-row"><span class="insights-model-name" title="unknown">unknown</span><span>15</span><span>48.4%</span></div>
+          <div class="insights-table-row"><span class="insights-model-name" title="terminal">terminal</span><span>6</span><span>19.4%</span></div>
+          <div class="insights-table-row"><span class="insights-model-name" title="write_file">write_file</span><span>4</span><span>12.9%</span></div>
+          <div class="insights-table-row"><span class="insights-model-name" title="cronjob">cronjob</span><span>2</span><span>6.5%</span></div>
+          <div class="insights-table-row"><span class="insights-model-name" title="memory">memory</span><span>2</span><span>6.5%</span></div>
+          <div class="insights-table-row"><span class="insights-model-name" title="execute_code">execute_code</span><span>1</span><span>3.2%</span></div>
+          <div class="insights-table-row"><span class="insights-model-name" title="read_file">read_file</span><span>1</span><span>3.2%</span></div>
+      </div>
+    </div>
+
+    <div class="insights-card">
+      <div class="insights-card-title">Notable Sessions</div>
+      <div class="insights-table insights-table-3col-wide">
+        <div class="insights-table-head"><span>Metric</span><span>Value</span><span>Session</span></div>
+        <div class="insights-table-row"><span style="color:var(--muted)">Longest session</span><span>—</span><span class="insights-model-name">api_1785653932_5c92b…</span></div>
+        <div class="insights-table-row"><span style="color:var(--muted)">Most messages</span><span>14 msgs</span><span class="insights-model-name">823a9bf0f226…</span></div>
+        <div class="insights-table-row"><span style="color:var(--muted)">Most tool calls</span><span>8 calls</span><span class="insights-model-name">823a9bf0f226…</span></div>
+        <div class="insights-table-row"><span style="color:var(--muted)">Most tokens</span><span>40.9K</span><span class="insights-model-name">823a9bf0f226…</span></div>
+      </div>
+    </div>
+
+  <div class="insights-footer">Showing data from the last 30 days</div>
+</div>
+
+<script>
+// ── Profile data ──
+const ALL_DATA = {"count": 13, "messages": 61, "total_tokens": 173269, "input_tokens": 153769, "output_tokens": 19500, "cache_read_tokens": 350208, "cost": 0.07717788079999999, "tool_calls": 15};
+const PROFILE_DATA = {"default": {"count": 0, "messages": 0, "total_tokens": 0, "input_tokens": 0, "output_tokens": 0, "cache_read_tokens": 0, "cost": 0, "tool_calls": 0}, "work": {"count": 8, "messages": 27, "total_tokens": 77252, "input_tokens": 72436, "output_tokens": 4816, "cache_read_tokens": 143232, "cost": 0.0282726578, "tool_calls": 5}, "personal": {"count": 2, "messages": 16, "total_tokens": 25749, "input_tokens": 24921, "output_tokens": 828, "cache_read_tokens": 101248, "cost": 0.011928018999999998, "tool_calls": 2}, "user": {"count": 4, "messages": 22, "total_tokens": 82751, "input_tokens": 68689, "output_tokens": 14062, "cache_read_tokens": 124800, "cost": 0.042566055000000005, "tool_calls": 9}};
+
+function fmtNum(n) {
+  if (n == null) return '0';
+  n = parseInt(n);
+  if (n >= 1000000) return (n/1000000).toFixed(1) + 'M';
+  if (n >= 1000) return (n/1000).toFixed(1) + 'K';
+  return String(n);
+}
+
+function fmtCost(c) {
+  if (c == null || c === 0) return '$0.00';
+  var v = parseFloat(c);
+  if (v < 0.01) return '$' + v.toFixed(4);
+  return '$' + v.toFixed(2);
+}
+
+function switchProfile(name) {
+  var d = (name === 'ALL') ? ALL_DATA : PROFILE_DATA[name];
+  if (!d) return;
+  document.querySelector('[data-stat="sessions"]').textContent = d.count || 0;
+  document.querySelector('[data-stat="messages"]').textContent = d.messages || 0;
+  document.querySelector('[data-stat="tokens"]').textContent = fmtNum(d.total_tokens || 0);
+  document.querySelector('[data-stat="cost"]').textContent = fmtCost(d.cost || 0);
+}
+</script>
+</body>
+</html>

@@ -24,7 +24,7 @@ except ImportError:
 # ── 常量 ──────────────────────────────────────────────────────────
 HERMES_DATA = Path.home() / ".hermes"
 SCRIPT_DIR = Path(__file__).resolve().parent
-CACHE_FILE = SCRIPT_DIR / "hermes_chat_cache.json"
+CACHE_FILE = SCRIPT_DIR / ".hermes_cache.json"
 BASE_URL = os.environ.get("HERMES_BASE_URL", "http://localhost:8642")
 DEBUG = os.environ.get("HERMES_DEBUG", "") == "1"
 
@@ -406,11 +406,18 @@ def auth_flow(profile):
 
     print(_c(f"\n输入 {profile} Profile 的 API Key:", "yellow"))
     print(_c("  (可在 ~/.hermes/profiles/<name>/.env 中找到 API_SERVER_KEY)", "dim"))
+    print(_c("  输入 q 退出，s 跳过返回选 Profile", "dim"))
 
     while True:
         api_key = input(_c("key › ", "yellow", "bold")).strip()
         if not api_key:
             continue
+        if api_key.lower() == "q":
+            print(_c("已退出", "yellow"))
+            sys.exit(0)
+        if api_key.lower() == "s":
+            print(_c("跳过", "yellow"))
+            return None, None
         ok, models = validate_key(profile, api_key)
         if ok:
             cache.set_key(profile, api_key)
@@ -726,6 +733,8 @@ def main():
 
         # 2. API Key 认证
         api_key, models_data = auth_flow(profile)
+        if api_key is None:
+            continue  # User skipped — back to profile selection
 
         # 3. 选择模型
         model = select_model(profile, api_key, models_data)
